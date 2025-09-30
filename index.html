@@ -1,0 +1,305 @@
+<!-- Simpan file ini sebagai index.html dan buka di browser --><!doctype html>
+
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DeepStore</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 200vh; /* bikin tinggi body 2x layar */
+    }
+  </style>
+  <style>
+    :root{--bg:#f6f7fb;--card:#fff;--accent:#1e90ff;--muted:#666}
+    *{box-sizing:border-box;font-family:Inter, system-ui, Arial, sans-serif}
+    body{margin:0;background:var(--bg);color:#111;padding:24px}
+    .container{max-width:980px;margin:0 auto}
+    header{display:flex;align-items:center;justify-content:space-between}
+    h1{font-size:20px;margin:0}
+    .products{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:20px}.card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(14,20,30,0.06)}
+.product img{width:100%;height:160px;object-fit:cover;border-radius:8px}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.meta .price{font-weight:700}
+button{background:var(--accent);color:#fff;border:0;padding:8px 12px;border-radius:10px;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+
+.cart{position:fixed;right:24px;bottom:24px;width:320px;max-width:calc(100% - 48px)}
+.cart .cart-header{display:flex;justify-content:space-between;align-items:center;padding:12px}
+.cart-list{max-height:300px;overflow:auto;padding:0 12px 12px}
+.cart-item{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed #eee}
+.cart-item img{width:48px;height:48px;object-fit:cover;border-radius:6px}
+.cart-summary{padding:12px;display:flex;justify-content:space-between;align-items:center}
+
+/* modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:none;align-items:center;justify-content:center}
+.modal{width:520px;max-width:95%;background:var(--card);border-radius:12px;padding:18px}
+.pay-methods{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.pay-method{border:1px solid #eee;padding:8px 10px;border-radius:8px;cursor:pointer}
+.pay-method.selected{border-color:var(--accent);box-shadow:0 6px 14px rgba(30,144,255,0.08)}
+
+footer{margin-top:120px;color:var(--muted);font-size:13px}
+
+@media (max-width:640px){.cart{left:12px;right:12px;width:auto}}
+
+/* small form inside modal */
+.method-form{margin-top:8px;display:flex;gap:8px}
+.method-form input{flex:1;padding:8px;border-radius:8px;border:1px solid #ddd}
+.method-form button{padding:8px 10px;border-radius:8px}
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>DeepStore</h1>
+      <div>Keranjang: <span id="cartCount">0</span></div>
+    </header><main class="products">
+  <article class="card product" data-id="p1" data-name="Kafka" data-price="112999999">
+    <img src="kaf.jpeg" alt="">
+    <h3>Kafka</h3>
+    <p class="muted">Masih Mulus</p>
+    <div class="meta">
+      <div class="price">Rp <span class="price-num">112.999.999</span></div>
+      <div><button class="add">Beli</button></div>
+    </div>
+  </article>
+
+  <article class="card product" data-id="p2" data-name="March 7th" data-price="123999999">
+    <img src="march.jpg" alt="">
+    <h3>March 7th</h3>
+    <p class="muted">Masih 7 tahun</p>
+    <div class="meta">
+      <div class="price">Rp <span class="price-num">123.999.999</span></div>
+      <div><button class="add">Beli</button></div>
+    </div>
+  </article>
+</main>
+
+<footer>
+  DeepStore by Lyght.
+</footer>
+
+  </div>  <!-- Keranjang -->  <aside class="cart card" id="cartCard">
+    <div class="cart-header">
+      <strong>Keranjang</strong>
+      <div><button id="checkoutBtn" class="ghost">Checkout</button></div>
+    </div>
+    <div class="cart-list" id="cartList">
+      <div style="padding:12px;color:var(--muted)">Keranjang kosong</div>
+    </div>
+    <div class="cart-summary">
+      <div>Total:</div>
+      <div><strong>Rp <span id="cartTotal">0</span></strong></div>
+    </div>
+  </aside>  <!-- Modal Checkout -->  <div class="modal-backdrop" id="modal">
+    <div class="modal card">
+      <h3>Checkout</h3>
+      <div id="orderDetails">—</div><h4>Pilih Metode Pembayaran</h4>
+  <div class="pay-methods" id="methods">
+    <div class="pay-method" data-method="dana">DANA</div>
+    <div class="pay-method" data-method="gopay">GoPay</div>
+    <div class="pay-method" data-method="bank">Transfer Bank</div>
+    <div class="pay-method" data-method="cod">COD</div>
+  </div>
+
+  <div id="payInstructions" style="margin-top:10px;color:var(--muted)">
+    Pilih metode pembayaran untuk melihat instruksi.
+  </div>
+
+  <!-- Form untuk mengisi nomor/alamat tiap metode -->
+  <div id="methodFormContainer"></div>
+
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+    <button id="cancel">Batal</button>
+    <button id="confirm">Konfirmasi & Pesan</button>
+  </div>
+</div>
+
+  </div>  <script>
+    const format = n => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+    const cart = {}
+
+    function refreshCartUI(){
+      const cartList = document.getElementById('cartList')
+      const cartTotal = document.getElementById('cartTotal')
+      const cartCount = document.getElementById('cartCount')
+      cartList.innerHTML = ''
+      const keys = Object.keys(cart)
+      if(keys.length===0){
+        cartList.innerHTML = '<div style="padding:12px;color:#666">Keranjang kosong</div>'
+        cartTotal.textContent = '0'
+        cartCount.textContent = '0'
+        return
+      }
+      let total = 0
+      keys.forEach(id => {
+        const it = cart[id]
+        const el = document.createElement('div')
+        el.className = 'cart-item'
+        el.innerHTML = `
+          <img src="${it.img}"/>
+          <div style="flex:1">
+            <div><strong>${it.name}</strong></div>
+            <div style="font-size:13px;color:#666">Rp ${format(it.price)} x ${it.qty}</div>
+          </div>
+          <div style="text-align:right">
+            <div>Rp ${format(it.price * it.qty)}</div>
+            <div style="margin-top:6px"><button onclick="removeOne('${id}')">-</button> <button onclick="addOne('${id}')">+</button></div>
+          </div>`
+        cartList.appendChild(el)
+        total += it.price * it.qty
+      })
+      cartTotal.textContent = format(total)
+      cartCount.textContent = keys.reduce((s,k)=>s+cart[k].qty,0)
+    }
+
+    function addToCart(productEl){
+      const id = productEl.dataset.id
+      const name = productEl.dataset.name
+      const price = parseInt(productEl.dataset.price)
+      const img = productEl.querySelector('img').src
+      if(!cart[id]) cart[id] = {id,name,price,qty:0,img}
+      cart[id].qty += 1
+      refreshCartUI()
+    }
+    function addOne(id){ cart[id].qty +=1; refreshCartUI() }
+    function removeOne(id){ cart[id].qty -=1; if(cart[id].qty<=0) delete cart[id]; refreshCartUI() }
+
+    document.querySelectorAll('.product .add').forEach(b=>{
+      b.addEventListener('click', e=>{
+        const p = e.target.closest('.product')
+        addToCart(p)
+      })
+    })
+
+    const modal = document.getElementById('modal')
+    const orderDetails = document.getElementById('orderDetails')
+    const methods = document.getElementById('methods')
+    const payInstructions = document.getElementById('payInstructions')
+    const methodFormContainer = document.getElementById('methodFormContainer')
+    let selectedMethod = null
+
+    // util: baca / simpan di localStorage
+    function getSaved(k){ try{ return localStorage.getItem(k) || '' }catch(e){return ''} }
+    function setSaved(k,v){ try{ localStorage.setItem(k,v) }catch(e){} }
+
+    function renderSavedInstructions(method){
+      if(method==='dana'){
+        const val = getSaved('pay_dana')
+        payInstructions.innerHTML = val ? `Bayar via DANA ke <strong>${val}</strong>.` : 'Belum ada nomor DANA tersimpan.'
+      } else if(method==='gopay'){
+        const val = getSaved('pay_gopay')
+        payInstructions.innerHTML = val ? `Bayar via GoPay ke <strong>${val}</strong>.` : 'Belum ada GoPay tersimpan.'
+      } else if(method==='bank'){
+        const val = getSaved('pay_bank')
+        payInstructions.innerHTML = val ? `Transfer ke <strong>${val}</strong>.` : 'Belum ada data bank tersimpan.'
+      } else if(method==='cod'){
+        const val = getSaved('pay_cod')
+        payInstructions.innerHTML = val ? `Bayar di tempat (COD). Alamat: <strong>${val}</strong>.` : 'Belum ada alamat COD tersimpan.'
+      }
+    }
+
+    // tampilkan form untuk mengisi/simpan nomor/alamat
+    function showMethodForm(m){
+      methodFormContainer.innerHTML = ''
+      const wrapper = document.createElement('div')
+      wrapper.className = 'method-form'
+      const input = document.createElement('input')
+      const saveBtn = document.createElement('button')
+      saveBtn.textContent = 'Simpan'
+
+      if(m==='dana'){
+        input.placeholder = 'Nomor Dana Ka'
+        input.value = getSaved('pay_dana')
+      } else if(m==='gopay'){
+        input.placeholder = 'Nomor Gopay Lah jelas agik nanya'
+        input.value = getSaved('pay_gopay')
+      } else if(m==='bank'){
+        input.placeholder = 'Kayak Punya Bank Bai'
+        input.value = getSaved('pay_bank')
+      } else if(m==='cod'){
+        input.placeholder = 'Rumah Ka dimane bangkek'
+        input.value = getSaved('pay_cod')
+      }
+
+      saveBtn.addEventListener('click', ()=>{
+        const v = input.value.trim()
+        if(!v){ alert('Isi dulu datanya'); return }
+        if(m==='dana') setSaved('pay_dana', v)
+        if(m==='gopay') setSaved('pay_gopay', v)
+        if(m==='bank') setSaved('pay_bank', v)
+        if(m==='cod') setSaved('pay_cod', v)
+        renderSavedInstructions(m)
+        alert('Tersimpan')
+      })
+
+      wrapper.appendChild(input)
+      wrapper.appendChild(saveBtn)
+      methodFormContainer.appendChild(wrapper)
+    }
+
+    document.getElementById('checkoutBtn').addEventListener('click', ()=>{
+      const keys = Object.keys(cart)
+      if(keys.length===0){ alert('Keranjang kosong'); return }
+      let summary = '<ul>'
+      let total = 0
+      keys.forEach(k=>{
+        const it = cart[k]
+        summary += `<li>${it.name} × ${it.qty} — Rp ${format(it.price * it.qty)}</li>`
+        total += it.price * it.qty
+      })
+      summary += `</ul><p><strong>Total: Rp ${format(total)}</strong></p>`
+      orderDetails.innerHTML = summary
+      selectedMethod = null
+      document.querySelectorAll('.pay-method').forEach(x=>x.classList.remove('selected'))
+      payInstructions.textContent = 'Pilih metode pembayaran untuk melihat instruksi.'
+      methodFormContainer.innerHTML = ''
+      modal.style.display = 'flex'
+    })
+
+    document.getElementById('cancel').addEventListener('click', ()=>{ modal.style.display='none' })
+
+    methods.addEventListener('click', e=>{
+      const card = e.target.closest('.pay-method')
+      if(!card) return
+      document.querySelectorAll('.pay-method').forEach(x=>x.classList.remove('selected'))
+      card.classList.add('selected')
+      selectedMethod = card.dataset.method
+      renderSavedInstructions(selectedMethod)
+      showMethodForm(selectedMethod)
+    })
+
+    document.getElementById('confirm').addEventListener('click', ()=>{
+      if(!selectedMethod){ alert('Pilih metode pembayaran'); return }
+      const orderId = 'ORD' + Date.now()
+      let total = 0
+      Object.values(cart).forEach(it=> total += it.price * it.qty)
+      // Sertakan data pembayaran yang tersimpan pada notifikasi
+      let payInfo = ''
+      if(selectedMethod==='dana') payInfo = getSaved('pay_dana') || '[belum diisi]'
+      if(selectedMethod==='gopay') payInfo = getSaved('pay_gopay') || '[belum diisi]'
+      if(selectedMethod==='bank') payInfo = getSaved('pay_bank') || '[belum diisi]'
+      if(selectedMethod==='cod') payInfo = getSaved('pay_cod') || '[belum diisi]'
+
+      modal.style.display = 'none'
+      alert('Pesanan berhasil!\nID: ' + orderId + '\nMetode: ' + selectedMethod + '\nInfo: ' + payInfo + '\nTotal: Rp ' + format(total))
+      for(const k of Object.keys(cart)) delete cart[k]
+      refreshCartUI()
+    })
+
+    // inisialisasi kecil: jika sudah ada data simpan, tampilkan tanda di metode
+    function markSavedMethods(){
+      const mapping = {dana:'pay_dana', gopay:'pay_gopay', bank:'pay_bank', cod:'pay_cod'}
+      document.querySelectorAll('.pay-method').forEach(el=>{
+        const m = el.dataset.method
+        const v = getSaved(mapping[m])
+        if(v) el.textContent = el.textContent + ' • tersimpan'
+      })
+    }
+
+    refreshCartUI()
+    markSavedMethods()
+  </script></body>
+</html>
